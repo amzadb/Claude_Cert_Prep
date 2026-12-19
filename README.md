@@ -128,6 +128,65 @@ If the refund hasn't shown up after 5 business days, contact us again and we'll 
 
 `Stop reason: tool_use` means Claude wants tools run and the loop continues. `end_turn` means Claude is done. Compare with `workflow_sample.py`, where your code fixes the steps in advance.
 
+### Example output: `iterative_refine.py`
+
+One real run: the Writer drafts an AeroQuiet headphones announcement and the Critic grades it against the rubric (under 60 words, aimed at remote software engineers, mentions 45-hour battery and multipoint Bluetooth, no buzzwords such as "revolutionary", ends with a pre-order call to action). Two long drafts are shortened below, marked `[...]`.
+
+```text
+--- Iteration 1 ---
+Draft:
+**Subject:** Say hello to silence. Meet AeroQuiet Headphones. 🎧✨
+[... about 300 words of general marketing copy, 40-hour battery, 15% launch discount ...]
+
+Passed: False
+Critique: Your draft fails multiple criteria: 1) It is over 60 words (it is well over 200 words). 2) It does not specifically target remote software engineers. 3) It mentions 40-hour battery life instead of the required 45-hour battery life. 4) It must end with a clear call-to-action to pre-order.
+
+--- Iteration 2 ---
+Draft:
+**Subject:** Block the noise, ship the code. Meet AeroQuiet.
+
+Remote software engineers, reclaim your focus. Say goodbye to family distractions and background chaos with AeroQuiet Active Noise-Canceling Headphones. Featuring industry-leading ANC, studio-quality sound, plush cloud-like comfort, crystal-clear mic tech, and a massive 45-hour battery life to outlast your longest coding sprints.
+
+Pre-order AeroQuiet today and ship your best work in total silence.
+
+Passed: False
+Critique: Your draft is 67 words long, which exceeds the strict 60-word limit. It also fails to mention the 'multipoint Bluetooth' feature required by the rubric.
+
+--- Iteration 3 ---
+Draft:
+**Subject:** Block noise, ship code. Meet AeroQuiet.
+
+Remote engineers, reclaim your focus. Say goodbye to distractions with AeroQuiet ANC Headphones. Featuring industry-leading noise cancellation, studio sound, plush comfort, crystal-clear mic tech, multipoint Bluetooth, and a massive 45-hour battery to outlast your longest sprints.
+
+Pre-order AeroQuiet today and ship your best work in total silence.
+
+Passed: False
+Critique: The draft is 62 words long, which violates the strict limit of under 60 words.
+
+--- Iteration 4 ---
+Draft:
+**Subject:** Block noise, ship code. Meet AeroQuiet.
+
+Remote engineers, reclaim your focus. Say goodbye to distractions with AeroQuiet ANC Headphones. Featuring industry-leading noise cancellation, studio sound, plush comfort, crystal-clear mic tech, multipoint Bluetooth, and a 45-hour battery to outlast your longest sprints.
+
+Pre-order AeroQuiet today and ship your best work in total silence.
+
+Passed: False
+Critique: The draft is 62 words long, which violates the strict requirement to be under 60 words. Shorten the text while keeping the target audience, the two specific features (45-hour battery life and multipoint Bluetooth), the absence of forbidden buzzwords, and the pre-order call-to-action at the end.
+
+Max iterations reached. Returning best effort.
+
+=== Final Approved Output ===
+[... same draft as iteration 4 ...]
+```
+
+What this run shows:
+
+- **The loop works.** Each critique fixed something: audience, battery life and call to action in iteration 1, multipoint Bluetooth in iteration 2.
+- **The cap matters.** The draft never passed, so `max_iterations=4` stopped the loop after 8 Gemini calls instead of letting it run on.
+- **LLMs are bad at counting.** The iteration 3 and 4 drafts are actually 53 words (`len(text.split())`), so they already met the limit. The Critic said 62 and failed them anyway. Check countable rules such as word limits in Python, and leave only judgment calls (tone, audience) to the Critic.
+- **The final heading says "Approved" even when nothing passed.** The script prints `=== Final Approved Output ===` after hitting the cap too, so read the line above it ("Max iterations reached") to see whether the draft really passed.
+
 ## Notes
 
 - `iterative_refine.py` uses `gemini-3.5-flash-lite`. Google has retired `gemini-2.5-flash` for new API users, so the old model name returns `404 NOT_FOUND`.
