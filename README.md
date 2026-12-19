@@ -9,6 +9,7 @@ Small, self-contained Python examples of common LLM patterns: a fixed workflow a
 | `workflow_sample.py` | Workflow (not an agent): a support ticket goes through routing (classify, then code picks the branch), chaining (draft a reply), and a gate (check for a refund promise and rewrite if found). Always 3 or 4 calls in a fixed order. | Anthropic API |
 | `agent_sample.py` | Agent: the same kind of billing ticket, but Claude decides which tools to call (`get_order`, `search_policy`, `escalate_to_human`, all with sample data) and when it is done. The loop is capped at 10 turns, and each iteration's tool calls and results are printed. | Anthropic API |
 | `agentic_loop.py` | Agentic tool-use loop: Claude calls a local `get_stock_price` tool (mock data) until it can answer. | Anthropic API |
+| `agentic_loop_demo.py` | Agentic loop with two tools (`get_weather` with sample data for Mumbai, Delhi and Bengaluru, and a `calculator`). Claude runs several tools per turn, and tool errors go back to Claude with `is_error: true` so it can recover instead of the loop crashing. Each turn's tool calls and results are printed. | Anthropic API |
 | `hooks_demo.py` | `tool_use`, `PreToolUse` and `PostToolUse` hooks: allow, deny or change a tool call before it runs, and audit it afterwards. | Claude Agent SDK |
 | `iterative_refine.py` | Generator / critic loop: one call writes a draft, a second grades it against a rubric (structured output), repeated until it passes or hits the iteration limit. | Google Gemini |
 
@@ -37,7 +38,7 @@ ANTHROPIC_API_KEY=your-anthropic-key
 GEMINI_API_KEY=your-gemini-key
 ```
 
-- `ANTHROPIC_API_KEY` is used by `workflow_sample.py`, `agent_sample.py`, `agentic_loop.py` and the live mode of `hooks_demo.py`.
+- `ANTHROPIC_API_KEY` is used by `workflow_sample.py`, `agent_sample.py`, `agentic_loop.py`, `agentic_loop_demo.py` and the live mode of `hooks_demo.py`.
 - `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) is used by `iterative_refine.py`.
 
 ## Running
@@ -47,6 +48,7 @@ python workflow_sample.py
 python agent_sample.py           # prints each iteration's tool calls and results
 
 python agentic_loop.py
+python agentic_loop_demo.py      # weather + calculator; prints each turn
 
 python hooks_demo.py --offline   # no API key or network needed; simulated tool calls
 python hooks_demo.py             # live: a real Claude agent chooses the tools
@@ -57,5 +59,5 @@ python iterative_refine.py
 ## Notes
 
 - `iterative_refine.py` uses `gemini-3.5-flash-lite`. Google has retired `gemini-2.5-flash` for new API users, so the old model name returns `404 NOT_FOUND`.
-- `workflow_sample.py` and `agent_sample.py` use `claude-sonnet-5-5`, which thinks by default, so a response can start with a thinking block. Both scripts read only the `text` blocks instead of `content[0]`. The thinking itself comes back empty by default, so it isn't printed.
-- The stock prices in `agentic_loop.py` are hard-coded sample values, not live market data.
+- `workflow_sample.py`, `agent_sample.py` and `agentic_loop_demo.py` use `claude-sonnet-5-5`, which thinks by default, so a response can start with a thinking block. These scripts read only the `text` blocks instead of `content[0]`. The thinking itself comes back empty by default, so it isn't printed.
+- The stock prices in `agentic_loop.py` and the weather in `agentic_loop_demo.py` are hard-coded sample values, not live data.

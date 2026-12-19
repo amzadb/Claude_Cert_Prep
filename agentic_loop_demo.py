@@ -5,7 +5,7 @@ CCDV-F study demo.
 Setup:
     pip install anthropic
     export ANTHROPIC_API_KEY=sk-ant-...
-    python agent_loop_demo.py
+    python agentic_loop_demo.py
 """
 
 from dotenv import load_dotenv
