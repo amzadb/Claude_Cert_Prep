@@ -65,6 +65,43 @@ python hooks_demo.py             # live: a real Claude agent chooses the tools
 python iterative_refine.py
 ```
 
+### Example output: `workflow_sample.py`
+
+One real run on the ticket "I was charged twice for my subscription this month!". The script prints only the final reply, not the individual steps. Claude's wording changes from run to run.
+
+```text
+**Subject: Re: Duplicate Charge on Your Subscription**
+
+Hi [Customer Name],
+
+Thank you for reaching out, and I'm sorry for the frustration this has caused. Being charged twice is not the experience we want for you, and I'd like to help get it sorted out.
+
+I'm reviewing your account now to look into the charges. To help me do that quickly, could you please reply with:
+
+- The last four digits of the card used for the charges
+- The dates and amounts of the two charges, as shown on your statement
+- The email address associated with your subscription, if it differs from this one
+
+Once I have this information, I'll pass your request to a specialist on our billing team, who will review the charges and determine the appropriate next steps. We'll contact you with the outcome once the review is complete, which typically takes [X] business days.
+
+We'll also look into what may have caused the issue. If you notice anything else unusual on your account in the meantime, please let me know.
+
+Thank you for your patience and for being a valued customer. I'll follow up as soon as I have an update.
+
+Kind regards,
+[Your Name]
+Billing Specialist, [Company Name]
+[Contact Information]
+
+---
+
+**Tips for customizing:**
+- If you can already see the charges in your system, skip the information request and tell the customer the case has been escalated for specialist review.
+- Replace the review timeline with your actual turnaround time, and avoid giving a firm date unless you can meet it.
+```
+
+The reply is signed as a billing specialist because the routing step classified the ticket as `billing`. It doesn't promise a refund: it says a specialist will review the charges, which is what the gate step requires.
+
 ### Example output: `agent_sample.py`
 
 One real run. Claude chose both tools in the first turn, then answered in the second. The tools Claude picks and its wording can change from run to run.
