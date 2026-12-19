@@ -1,0 +1,61 @@
+# Claude Cert Prep
+
+Small, self-contained Python examples of common LLM patterns: a fixed workflow and the same task as an agent, a tool-use loop, tool hooks, and a generate-then-critique refinement loop.
+
+## Scripts
+
+| Script | Pattern | Provider |
+|---|---|---|
+| `workflow_sample.py` | Workflow (not an agent): a support ticket goes through routing (classify, then code picks the branch), chaining (draft a reply), and a gate (check for a refund promise and rewrite if found). Always 3 or 4 calls in a fixed order. | Anthropic API |
+| `agent_sample.py` | Agent: the same kind of billing ticket, but Claude decides which tools to call (`get_order`, `search_policy`, `escalate_to_human`, all with sample data) and when it is done. The loop is capped at 10 turns, and each iteration's tool calls and results are printed. | Anthropic API |
+| `agentic_loop.py` | Agentic tool-use loop: Claude calls a local `get_stock_price` tool (mock data) until it can answer. | Anthropic API |
+| `hooks_demo.py` | `tool_use`, `PreToolUse` and `PostToolUse` hooks: allow, deny or change a tool call before it runs, and audit it afterwards. | Claude Agent SDK |
+| `iterative_refine.py` | Generator / critic loop: one call writes a draft, a second grades it against a rubric (structured output), repeated until it passes or hits the iteration limit. | Google Gemini |
+
+## Setup
+
+Requires Python 3.10 or newer.
+
+```bash
+python -m venv .venv
+# Windows
+.venv\Scripts\activate
+# macOS / Linux
+source .venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+`hooks_demo.py` also needs the Claude Code CLI. Recent versions of `claude-agent-sdk` bundle it; if you get a "CLI not found" error, install it with `npm install -g @anthropic-ai/claude-code`.
+
+## API keys
+
+Create a `.env` file in the project root (it is git-ignored):
+
+```env
+ANTHROPIC_API_KEY=your-anthropic-key
+GEMINI_API_KEY=your-gemini-key
+```
+
+- `ANTHROPIC_API_KEY` is used by `workflow_sample.py`, `agent_sample.py`, `agentic_loop.py` and the live mode of `hooks_demo.py`.
+- `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) is used by `iterative_refine.py`.
+
+## Running
+
+```bash
+python workflow_sample.py
+python agent_sample.py           # prints each iteration's tool calls and results
+
+python agentic_loop.py
+
+python hooks_demo.py --offline   # no API key or network needed; simulated tool calls
+python hooks_demo.py             # live: a real Claude agent chooses the tools
+
+python iterative_refine.py
+```
+
+## Notes
+
+- `iterative_refine.py` uses `gemini-3.5-flash-lite`. Google has retired `gemini-2.5-flash` for new API users, so the old model name returns `404 NOT_FOUND`.
+- `workflow_sample.py` and `agent_sample.py` use `claude-sonnet-5-5`, which thinks by default, so a response can start with a thinking block. Both scripts read only the `text` blocks instead of `content[0]`. The thinking itself comes back empty by default, so it isn't printed.
+- The stock prices in `agentic_loop.py` are hard-coded sample values, not live market data.

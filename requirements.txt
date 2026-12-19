@@ -1,0 +1,12 @@
+# Loads API keys from .env (all scripts)
+python-dotenv>=1.1.1
+
+# agentic_loop.py
+anthropic>=0.84.0
+
+# hooks_demo.py
+claude-agent-sdk
+
+# iterative_refine.py
+google-genai>=1.65.0
+pydantic>=2.11.9
