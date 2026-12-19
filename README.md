@@ -13,6 +13,14 @@ Small, self-contained Python examples of common LLM patterns: a fixed workflow a
 | `hooks_demo.py` | `tool_use`, `PreToolUse` and `PostToolUse` hooks: allow, deny or change a tool call before it runs, and audit it afterwards. | Claude Agent SDK |
 | `iterative_refine.py` | Generator / critic loop: one call writes a draft, a second grades it against a rubric (structured output), repeated until it passes or hits the iteration limit. | Google Gemini |
 
+## Slides
+
+Concept decks live in `concept_decks/` as PDFs.
+
+| Deck | Covers | Matching code |
+|---|---|---|
+| [Workflows vs Agents](concept_decks/Workflows%20vs%20Agents.pdf) | Who decides the next step: your code (workflow) or Claude (agent). The five workflow patterns, the agent loop on `stop_reason`, when to use which, and exam tips. | `workflow_sample.py`, `agent_sample.py` |
+
 ## Setup
 
 Requires Python 3.10 or newer.

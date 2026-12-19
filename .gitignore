@@ -27,5 +27,9 @@ env/
 .DS_Store
 Thumbs.db
 
+# Slide sources (only the PDF exports are committed)
+*.pptx
+~$*.pptx
+
 # Claude Code local settings
 .claude/settings.local.json
