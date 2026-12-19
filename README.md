@@ -65,6 +65,32 @@ python hooks_demo.py             # live: a real Claude agent chooses the tools
 python iterative_refine.py
 ```
 
+### Example output: `agent_sample.py`
+
+One real run. Claude chose both tools in the first turn, then answered in the second. The tools Claude picks and its wording can change from run to run.
+
+```text
+==================== Iteration 1 ====================
+Stop reason: tool_use
+Tool call:   get_order({"order_id": "A100"})
+Tool result: {"customer": "priya", "amount": 499, "charges": 2}
+Tool call:   search_policy({"query": "duplicate charge refund"})
+Tool result: "Duplicate charges are refunded automatically within 5 business days."
+
+==================== Iteration 2 ====================
+Stop reason: end_turn
+Claude says: I checked order A100. It belongs to the customer Priya, the amount is 499, and it was charged twice, so this is a duplicate charge.
+
+Under our policy, duplicate charges are refunded automatically within 5 business days. You don't need to do anything. The extra 499 should go back to the original payment method within that time.
+
+If the refund hasn't shown up after 5 business days, contact us again and we'll escalate it.
+
+==================== Final Answer ====================
+(the same text as Claude's last message above)
+```
+
+`Stop reason: tool_use` means Claude wants tools run and the loop continues. `end_turn` means Claude is done. Compare with `workflow_sample.py`, where your code fixes the steps in advance.
+
 ## Notes
 
 - `iterative_refine.py` uses `gemini-3.5-flash-lite`. Google has retired `gemini-2.5-flash` for new API users, so the old model name returns `404 NOT_FOUND`.
