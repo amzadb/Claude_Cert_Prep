@@ -35,10 +35,15 @@ def generate_draft(base_task: str, previous_draft: str = "", feedback: str = "")
     )
     return response.text.strip()
 
+def count_words(text: str) -> int:
+    """Counts words in code. LLMs miscount, so countable rules never go to the Critic."""
+    return len(text.split())
+
 def evaluate_draft(draft: str, rubric: str) -> CritiqueResult:
     """Evaluates the draft against a strict rubric and returns structured feedback."""
     prompt = (
-        "You are a strict editor. Evaluate the following draft against the rubric.\n\n"
+        "You are a strict editor. Evaluate the following draft against the rubric.\n"
+        "Word count is checked separately in code, so do not judge length.\n\n"
         f"Rubric:\n{rubric}\n\n"
         f"Draft:\n{draft}"
     )
@@ -54,8 +59,10 @@ def evaluate_draft(draft: str, rubric: str) -> CritiqueResult:
     )
     return CritiqueResult.model_validate_json(response.text)
 
-def run_refinement_loop(base_task: str, rubric: str, max_iterations: int = 4) -> str:
-    """Runs the iterative generate-critique-refine loop."""
+def run_refinement_loop(
+    base_task: str, rubric: str, max_words: int, max_iterations: int = 4
+) -> tuple[str, bool]:
+    """Runs the iterative generate-critique-refine loop. Returns (draft, passed)."""
     draft = ""
     feedback = ""
 
@@ -64,31 +71,47 @@ def run_refinement_loop(base_task: str, rubric: str, max_iterations: int = 4) ->
         draft = generate_draft(base_task, draft, feedback)
         print(f"Draft:\n{draft}\n")
 
+        # Code check: word limit (exact)
+        words = count_words(draft)
+        length_ok = words < max_words
+        print(f"Word count: {words} (limit: under {max_words}) -> {'OK' if length_ok else 'TOO LONG'}")
+
+        # Critic check: judgment calls only (audience, features, tone, CTA)
         evaluation = evaluate_draft(draft, rubric)
-        print(f"Passed: {evaluation.passed}")
+        print(f"Critic passed: {evaluation.passed}")
 
-        if evaluation.passed:
+        if length_ok and evaluation.passed:
             print("All criteria met! Stopping loop.")
-            return draft
+            return draft, True
 
-        feedback = evaluation.feedback
+        problems = []
+        if not length_ok:
+            problems.append(
+                f"The draft is {words} words. Cut it to under {max_words} words."
+            )
+        if not evaluation.passed and evaluation.feedback:
+            problems.append(evaluation.feedback)
+        feedback = " ".join(problems)
         print(f"Critique: {feedback}")
 
     print("\nMax iterations reached. Returning best effort.")
-    return draft
+    return draft, False
 
 if __name__ == "__main__":
     # Intentionally vague initial task to trigger refinement
     initial_task = "Write a product announcement for our new noise-canceling headphones, AeroQuiet."
 
-    # Strict rubric that forces targeted tweaks across iterations
+    # Countable rule: checked in Python, not by the Critic
+    MAX_WORDS = 60
+
+    # Judgment rules: checked by the Critic
     quality_rubric = """
-    1. Must be strictly under 60 words.
-    2. Must target remote software engineers working in noisy environments.
-    3. Must mention two specific features: 45-hour battery life and multipoint Bluetooth.
-    4. Must NOT use buzzwords like 'revolutionary', 'game-changer', or 'unparalleled'.
-    5. Must end with a clear call-to-action to pre-order.
+    1. Must target remote software engineers working in noisy environments.
+    2. Must mention two specific features: 45-hour battery life and multipoint Bluetooth.
+    3. Must NOT use buzzwords like 'revolutionary', 'game-changer', or 'unparalleled'.
+    4. Must end with a clear call-to-action to pre-order.
     """
 
-    final_output = run_refinement_loop(initial_task, quality_rubric)
-    print(f"\n=== Final Approved Output ===\n{final_output}")
+    final_output, passed = run_refinement_loop(initial_task, quality_rubric, MAX_WORDS)
+    heading = "Final Approved Output" if passed else "Best Effort (NOT approved)"
+    print(f"\n=== {heading} ===\n{final_output}")

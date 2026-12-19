@@ -130,62 +130,77 @@ If the refund hasn't shown up after 5 business days, contact us again and we'll 
 
 ### Example output: `iterative_refine.py`
 
-One real run: the Writer drafts an AeroQuiet headphones announcement and the Critic grades it against the rubric (under 60 words, aimed at remote software engineers, mentions 45-hour battery and multipoint Bluetooth, no buzzwords such as "revolutionary", ends with a pre-order call to action). Two long drafts are shortened below, marked `[...]`.
+One real run: the Writer drafts an AeroQuiet headphones announcement. Python checks the word limit (under 60 words), and the Critic grades the rest of the rubric (aimed at remote software engineers, mentions 45-hour battery and multipoint Bluetooth, no buzzwords such as "revolutionary", ends with a pre-order call to action). Two long drafts are shortened below, marked `[...]`.
 
 ```text
 --- Iteration 1 ---
 Draft:
-**Subject:** Say hello to silence. Meet AeroQuiet Headphones. 🎧✨
-[... about 300 words of general marketing copy, 40-hour battery, 15% launch discount ...]
+**Subject:** Silence the world. Amplify your sound. Meet AeroQuiet. 🎧
+[... about 290 words of general marketing copy, 40-hour battery, 15% launch discount ...]
 
-Passed: False
-Critique: Your draft fails multiple criteria: 1) It is over 60 words (it is well over 200 words). 2) It does not specifically target remote software engineers. 3) It mentions 40-hour battery life instead of the required 45-hour battery life. 4) It must end with a clear call-to-action to pre-order.
+Word count: 291 (limit: under 60) -> TOO LONG
+Critic passed: False
+Critique: The draft is 291 words. Cut it to under 60 words. 1. The draft mentions a 40-hour battery life, but the rubric requires mentioning a 45-hour battery life. 2. The draft does not mention multipoint Bluetooth. 3. The call-to-action says 'Shop AeroQuiet Now', but the rubric requires ending with a clear call-to-action to pre-order.
 
 --- Iteration 2 ---
 Draft:
-**Subject:** Block the noise, ship the code. Meet AeroQuiet.
+**Subject:** Meet AeroQuiet: The Ultimate Noise-Canceling Headphones
 
-Remote software engineers, reclaim your focus. Say goodbye to family distractions and background chaos with AeroQuiet Active Noise-Canceling Headphones. Featuring industry-leading ANC, studio-quality sound, plush cloud-like comfort, crystal-clear mic tech, and a massive 45-hour battery life to outlast your longest coding sprints.
+Silence the world and elevate your sound with AeroQuiet. Featuring industry-leading active noise cancellation, studio-grade acoustics, multipoint Bluetooth, and a massive 45-hour battery life, they are engineered for all-day comfort and focus.
 
-Pre-order AeroQuiet today and ship your best work in total silence.
+Redefine what you hear.
 
-Passed: False
-Critique: Your draft is 67 words long, which exceeds the strict 60-word limit. It also fails to mention the 'multipoint Bluetooth' feature required by the rubric.
+[ **Pre-order AeroQuiet Today** ]
+
+Word count: 48 (limit: under 60) -> OK
+Critic passed: False
+Critique: The draft misses the primary target audience of remote software engineers. It also uses the buzzword 'industry-leading', which violates the negative constraint against buzzwords.
 
 --- Iteration 3 ---
 Draft:
-**Subject:** Block noise, ship code. Meet AeroQuiet.
+**Subject:** Code in peace: Meet the AeroQuiet headphones
 
-Remote engineers, reclaim your focus. Say goodbye to distractions with AeroQuiet ANC Headphones. Featuring industry-leading noise cancellation, studio sound, plush comfort, crystal-clear mic tech, multipoint Bluetooth, and a massive 45-hour battery to outlast your longest sprints.
+Block out the endless ping of Slack notifications and loud coffee shop chatter. AeroQuiet headphones are built specifically for remote software engineers who need deep, uninterrupted focus to enter the flow state.
 
-Pre-order AeroQuiet today and ship your best work in total silence.
+Featuring advanced active noise cancellation, studio-grade acoustics, seamless multipoint Bluetooth (switch effortlessly between your laptop and phone), and a 45-hour battery life, they are engineered for marathon coding sessions and all-day comfort.
 
-Passed: False
-Critique: The draft is 62 words long, which violates the strict limit of under 60 words.
+Redefine your workspace.
+
+[ **Pre-order AeroQuiet Today** ]
+
+Word count: 80 (limit: under 60) -> TOO LONG
+Critic passed: True
+Critique: The draft is 80 words. Cut it to under 60 words.
 
 --- Iteration 4 ---
 Draft:
-**Subject:** Block noise, ship code. Meet AeroQuiet.
+**Subject:** Code in peace: Meet AeroQuiet
 
-Remote engineers, reclaim your focus. Say goodbye to distractions with AeroQuiet ANC Headphones. Featuring industry-leading noise cancellation, studio sound, plush comfort, crystal-clear mic tech, multipoint Bluetooth, and a 45-hour battery to outlast your longest sprints.
+Block out Slack pings and coffee shop chatter. AeroQuiet headphones are built for remote engineers who need deep focus.
 
-Pre-order AeroQuiet today and ship your best work in total silence.
+Featuring advanced active noise cancellation, studio-grade acoustics, seamless device switching, and a 45-hour battery life, they are engineered for marathon coding sessions and all-day comfort.
 
-Passed: False
-Critique: The draft is 62 words long, which violates the strict requirement to be under 60 words. Shorten the text while keeping the target audience, the two specific features (45-hour battery life and multipoint Bluetooth), the absence of forbidden buzzwords, and the pre-order call-to-action at the end.
+Redefine your workspace.
+
+[ **Pre-order AeroQuiet Today** ]
+
+Word count: 58 (limit: under 60) -> OK
+Critic passed: False
+Critique: You missed one of the required features: multipoint Bluetooth was not explicitly mentioned. Additionally, the phrase 'Redefine your workspace' borders on buzzword territory, but the critical failure is the missing feature.
 
 Max iterations reached. Returning best effort.
 
-=== Final Approved Output ===
+=== Best Effort (NOT approved) ===
 [... same draft as iteration 4 ...]
 ```
 
 What this run shows:
 
-- **The loop works.** Each critique fixed something: audience, battery life and call to action in iteration 1, multipoint Bluetooth in iteration 2.
-- **The cap matters.** The draft never passed, so `max_iterations=4` stopped the loop after 8 Gemini calls instead of letting it run on.
-- **LLMs are bad at counting.** The iteration 3 and 4 drafts are actually 53 words (`len(text.split())`), so they already met the limit. The Critic said 62 and failed them anyway. Check countable rules such as word limits in Python, and leave only judgment calls (tone, audience) to the Critic.
-- **The final heading says "Approved" even when nothing passed.** The script prints `=== Final Approved Output ===` after hitting the cap too, so read the line above it ("Max iterations reached") to see whether the draft really passed.
+- **Countable rules belong in code.** The word limit is checked with `len(text.split())`, not by the Critic, because LLMs miscount words. In iteration 3 the Critic approved everything it was asked to judge, but the draft was 80 words, so Python failed it and told the Writer the exact count.
+- **Judgment calls belong to the Critic.** Audience, required features, buzzwords and the call to action are all things code can't check reliably. Each critique pointed at one of them, and the next draft fixed it.
+- **Fixing one thing can break another.** Cutting iteration 3 down to 58 words also cut "multipoint Bluetooth", so iteration 4 failed on a rule that had already passed. That's why every draft is checked against the whole rubric each time.
+- **The cap matters.** No draft passed both checks, so `max_iterations=4` stopped the loop after 8 Gemini calls.
+- **The heading tells the truth.** The output is labelled `Best Effort (NOT approved)` when the loop hits the cap. `Final Approved Output` appears only when a draft passes both the word check and the Critic.
 
 ## Notes
 
