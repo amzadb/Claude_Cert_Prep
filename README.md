@@ -20,6 +20,7 @@ Concept decks live in `concept_decks/` as PDFs.
 | Deck | Covers | Matching code |
 |---|---|---|
 | [Workflows vs Agents](concept_decks/Workflows%20vs%20Agents.pdf) | Who decides the next step: your code (workflow) or Claude (agent). The five workflow patterns, the agent loop on `stop_reason`, when to use which, and exam tips. | `workflow_sample.py`, `agent_sample.py` |
+| [Iterative Refinement in Prompt Engineering](concept_decks/Iterative%20Refinement%20in%20Prompt%20Engineering.pdf) | What makes a good prompt, the CARE framework, a 5-step loop for refining prompts by hand, common failure modes and fixes, then automating the loop with a Writer + Critic and production guardrails. | `iterative_refine.py` |
 
 ## Setup
 
