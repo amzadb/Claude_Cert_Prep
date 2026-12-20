@@ -130,7 +130,32 @@ If the refund hasn't shown up after 5 business days, contact us again and we'll 
 
 ### Example output: `iterative_refine.py`
 
-One real run: the Writer drafts an AeroQuiet headphones announcement. Python checks the word limit (under 60 words), and the Critic grades the rest of the rubric (aimed at remote software engineers, mentions 45-hour battery and multipoint Bluetooth, no buzzwords such as "revolutionary", ends with a pre-order call to action). Two long drafts are shortened below, marked `[...]`.
+The Writer drafts an AeroQuiet headphones announcement. Python checks the word limit (under 60 words), and the Critic grades the rest of the rubric (aimed at remote software engineers, mentions 45-hour battery and multipoint Bluetooth, no buzzwords such as "revolutionary", ends with a pre-order call to action). Below are two real runs: one where the Writer is told the rules up front, and one where it isn't.
+
+#### Run 1: Writer given the rubric up front (current script)
+
+The Writer's prompt includes the word limit and the rubric, so its first draft already aims for them.
+
+```text
+--- Iteration 1 ---
+Draft:
+Code without coffee shops or barking dogs. Meet AeroQuiet, the new noise-canceling headphones built for remote software engineers.
+
+Block out distractions with 45-hour battery life and seamless multipoint Bluetooth switching between your laptop and phone. Stay in the zone all day long.
+
+Pre-order your AeroQuiet headphones today.
+
+Word count: 47 (limit: under 60) -> OK
+Critic passed: True
+All criteria met! Stopping loop.
+
+=== Final Approved Output ===
+[... same draft as iteration 1 ...]
+```
+
+#### Run 2: Writer given only the task (earlier version)
+
+In an earlier version, the Writer saw only the one-line task and learned the rules from the critiques. The current script no longer runs this way; to reproduce it, pass an empty string as `requirements` to `generate_draft()`. Two long drafts are shortened below, marked `[...]`.
 
 ```text
 --- Iteration 1 ---
@@ -194,13 +219,23 @@ Max iterations reached. Returning best effort.
 [... same draft as iteration 4 ...]
 ```
 
-What this run shows:
+What run 2 shows:
 
 - **Countable rules belong in code.** The word limit is checked with `len(text.split())`, not by the Critic, because LLMs miscount words. In iteration 3 the Critic approved everything it was asked to judge, but the draft was 80 words, so Python failed it and told the Writer the exact count.
 - **Judgment calls belong to the Critic.** Audience, required features, buzzwords and the call to action are all things code can't check reliably. Each critique pointed at one of them, and the next draft fixed it.
 - **Fixing one thing can break another.** Cutting iteration 3 down to 58 words also cut "multipoint Bluetooth", so iteration 4 failed on a rule that had already passed. That's why every draft is checked against the whole rubric each time.
 - **The cap matters.** No draft passed both checks, so `max_iterations=4` stopped the loop after 8 Gemini calls.
 - **The heading tells the truth.** The output is labelled `Best Effort (NOT approved)` when the loop hits the cap. `Final Approved Output` appears only when a draft passes both the word check and the Critic.
+
+#### What the two runs show together
+
+| | Run 1: rubric up front | Run 2: task only |
+|---|---|---|
+| Iterations | 1 | 4 (hit the cap) |
+| Gemini calls | 2 | 8 |
+| Result | Approved | Best effort, not approved |
+
+Telling the Writer the rules up front is the cheapest improvement: refinement loops are for fixing what slips through, not for teaching the Writer requirements it was never given. Keep the Critic and the code checks anyway. They still catch drafts that miss a rule, and when nothing slips through they cost only one extra call.
 
 ## Notes
 

@@ -17,13 +17,16 @@ class CritiqueResult(BaseModel):
         description="Specific, actionable instructions on what to fix. Empty if passed."
     )
 
-def generate_draft(base_task: str, previous_draft: str = "", feedback: str = "") -> str:
+def generate_draft(
+    base_task: str, requirements: str, previous_draft: str = "", feedback: str = ""
+) -> str:
     """Generates an initial draft or refines a previous one based on feedback."""
     if not previous_draft:
-        prompt = f"Task: {base_task}"
+        prompt = f"Task: {base_task}\n\nRequirements:\n{requirements}"
     else:
         prompt = (
             f"Task: {base_task}\n\n"
+            f"Requirements:\n{requirements}\n\n"
             f"Previous Draft:\n{previous_draft}\n\n"
             f"Critique to Address:\n{feedback}\n\n"
             "Rewrite the draft to fix every issue mentioned in the critique."
@@ -65,10 +68,12 @@ def run_refinement_loop(
     """Runs the iterative generate-critique-refine loop. Returns (draft, passed)."""
     draft = ""
     feedback = ""
+    # The Writer sees every rule up front, so the first draft can already aim for them
+    requirements = f"Must be strictly under {max_words} words.\n{rubric}"
 
     for iteration in range(1, max_iterations + 1):
         print(f"\n--- Iteration {iteration} ---")
-        draft = generate_draft(base_task, draft, feedback)
+        draft = generate_draft(base_task, requirements, draft, feedback)
         print(f"Draft:\n{draft}\n")
 
         # Code check: word limit (exact)
@@ -98,7 +103,7 @@ def run_refinement_loop(
     return draft, False
 
 if __name__ == "__main__":
-    # Intentionally vague initial task to trigger refinement
+    # Short task; the Writer also receives the word limit and rubric below
     initial_task = "Write a product announcement for our new noise-canceling headphones, AeroQuiet."
 
     # Countable rule: checked in Python, not by the Critic
