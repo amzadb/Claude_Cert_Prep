@@ -1,6 +1,6 @@
 # Claude Cert Prep
 
-Small, self-contained Python examples of common LLM patterns: a fixed workflow and the same task as an agent, a tool-use loop, tool hooks, and a generate-then-critique refinement loop.
+Small, self-contained Python examples of common LLM patterns: a fixed workflow and the same task as an agent, a tool-use loop, an agent using web search, bash and a text editor, tool hooks, and a generate-then-critique refinement loop.
 
 ## Scripts
 
@@ -10,6 +10,7 @@ Small, self-contained Python examples of common LLM patterns: a fixed workflow a
 | `agent_sample.py` | Agent: the same kind of billing ticket, but Claude decides which tools to call (`get_order`, `search_policy`, `escalate_to_human`, all with sample data) and when it is done. The loop is capped at 10 turns, and each iteration's tool calls and results are printed. | Anthropic API |
 | `agentic_loop.py` | Agentic tool-use loop: Claude calls a local `get_stock_price` tool (mock data) until it can answer. | Anthropic API |
 | `agentic_loop_demo.py` | Agentic loop with two tools (`get_weather` with sample data for Mumbai, Delhi and Bengaluru, and a `calculator`). Claude runs several tools per turn, and tool errors go back to Claude with `is_error: true` so it can recover instead of the loop crashing. Each turn's tool calls and results are printed. | Anthropic API |
+| `live_fx_agent.py` | One agent using all three Anthropic-defined tools: `web_search` (a server tool Anthropic runs) finds today's USD→INR rate, `bash` (a client tool your code runs) does the conversions in Python, and the text editor (also a client tool) writes `fx_report.md` into `agent_workspace/`. Handles `pause_turn` and prints citations. | Anthropic API |
 | `hooks_demo.py` | `tool_use`, `PreToolUse` and `PostToolUse` hooks: allow, deny or change a tool call before it runs, and audit it afterwards. | Claude Agent SDK |
 | `iterative_refine.py` | Generator / critic loop: one call writes a draft, a second grades it against a rubric (structured output), repeated until it passes or hits the iteration limit. | Google Gemini |
 
@@ -47,7 +48,7 @@ ANTHROPIC_API_KEY=your-anthropic-key
 GEMINI_API_KEY=your-gemini-key
 ```
 
-- `ANTHROPIC_API_KEY` is used by `workflow_sample.py`, `agent_sample.py`, `agentic_loop.py`, `agentic_loop_demo.py` and the live mode of `hooks_demo.py`.
+- `ANTHROPIC_API_KEY` is used by `workflow_sample.py`, `agent_sample.py`, `agentic_loop.py`, `agentic_loop_demo.py`, `live_fx_agent.py` and the live mode of `hooks_demo.py`.
 - `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) is used by `iterative_refine.py`.
 
 ## Running
@@ -58,6 +59,7 @@ python agent_sample.py           # prints each iteration's tool calls and result
 
 python agentic_loop.py
 python agentic_loop_demo.py      # weather + calculator; prints each turn
+python live_fx_agent.py          # live web search; report saved to agent_workspace/fx_report.md
 
 python hooks_demo.py --offline   # no API key or network needed; simulated tool calls
 python hooks_demo.py             # live: a real Claude agent chooses the tools
@@ -242,3 +244,6 @@ Telling the Writer the rules up front is the cheapest improvement: refinement lo
 - `iterative_refine.py` uses `gemini-3.5-flash-lite`. Google has retired `gemini-2.5-flash` for new API users, so the old model name returns `404 NOT_FOUND`.
 - `workflow_sample.py`, `agent_sample.py` and `agentic_loop_demo.py` use `claude-sonnet-5-5`, which thinks by default, so a response can start with a thinking block. These scripts read only the `text` blocks instead of `content[0]`. The thinking itself comes back empty by default, so it isn't printed.
 - The stock prices in `agentic_loop.py` and the weather in `agentic_loop_demo.py` are hard-coded sample values, not live data.
+- `live_fx_agent.py` uses real web search, so each run costs a little more (search fees plus `claude-opus-5-5` tokens) and the rate changes from day to day.
+- On Windows, the `bash` tool in `live_fx_agent.py` runs in Git Bash, which is installed with Git for Windows. The script points `python3` at your real `python`, sets `HOME` to `agent_workspace/` so `cd ~` stays there, and makes Python write UTF-8 files (for the ₹ symbol).
+- `live_fx_agent.py` is not a sandbox. The text editor tool can only touch `agent_workspace/`, but bash commands can reach anything your user account can. Run it only on your own machine, or inside a container.
