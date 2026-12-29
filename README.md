@@ -130,6 +130,47 @@ If the refund hasn't shown up after 5 business days, contact us again and we'll 
 
 `Stop reason: tool_use` means Claude wants tools run and the loop continues. `end_turn` means Claude is done. Compare with `workflow_sample.py`, where your code fixes the steps in advance.
 
+### Example output: `agentic_loop_demo.py`
+
+One real run on the prompt "What's the weather in Mumbai and Delhi? Convert both temperatures to Fahrenheit, and tell me the difference." Claude's choice of tool calls and its wording can change from run to run.
+
+```text
+--- turn 1 | stop_reason = tool_use ---
+  tool call: get_weather({'city': 'Mumbai'})
+  result:    {"city": "Mumbai", "temp_c": 31, "conditions": "humid"}
+  tool call: get_weather({'city': 'Delhi'})
+  result:    {"city": "Delhi", "temp_c": 18, "conditions": "hazy"}
+
+--- turn 2 | stop_reason = tool_use ---
+  tool call: calculator({'expression': '(31 * 9 / 5) + 32'})
+  result:    "87.8"
+  tool call: calculator({'expression': '(18 * 9 / 5) + 32'})
+  result:    "64.4"
+
+--- turn 3 | stop_reason = tool_use ---
+  tool call: calculator({'expression': '87.8 - 64.4'})
+  result:    "23.39999999999999"
+
+--- turn 4 | stop_reason = end_turn ---
+
+=== FINAL ANSWER ===
+Here's the weather in both cities:
+
+| City | Celsius | Fahrenheit | Conditions |
+|--------|---------|------------|------------|
+| Mumbai | 31°C | 87.8°F | Humid |
+| Delhi | 18°C | 64.4°F | Hazy |
+
+Mumbai is about **23.4°F** warmer than Delhi. That's a 13°C difference.
+```
+
+What this run shows:
+
+- **Parallel tool calls.** In turns 1 and 2, Claude asked for two independent tool calls at once. The script ran both and sent both results back in one message.
+- **Dependent calls wait for their inputs.** The subtraction in turn 3 needed both Fahrenheit values, so Claude asked for it only after turn 2's results came back. That's why the loop took 4 turns, not 2.
+- **Tools return raw results; Claude presents them.** Python's floating-point maths returned `23.39999999999999`, and Claude rounded it to 23.4°F in the answer.
+- **Error recovery isn't triggered here.** Every tool call succeeded, so no `is_error: true` result was sent. Ask about a city with no sample data, such as Chennai, to see Claude get the error back and respond to it.
+
 ### Example output: `iterative_refine.py`
 
 The Writer drafts an AeroQuiet headphones announcement. Python checks the word limit (under 60 words), and the Critic grades the rest of the rubric (aimed at remote software engineers, mentions 45-hour battery and multipoint Bluetooth, no buzzwords such as "revolutionary", ends with a pre-order call to action). Below are two real runs: one where the Writer is told the rules up front, and one where it isn't.
