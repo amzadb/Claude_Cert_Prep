@@ -239,6 +239,63 @@ What run 2 shows:
 
 Telling the Writer the rules up front is the cheapest improvement: refinement loops are for fixing what slips through, not for teaching the Writer requirements it was never given. Keep the Critic and the code checks anyway. They still catch drafts that miss a rule, and when nothing slips through they cost only one extra call.
 
+### Example output: `live_fx_agent.py`
+
+One real run on 29 Dec 2026. Claude used one web search and one bash command, then answered. The long bash command and Claude's final message are shortened below, marked `[...]`. The rate, sources and wording change from run to run.
+
+```text
+[web_search, run by Anthropic] {'query': 'USD to INR exchange rate today'}
+
+[claude] Results vary a bit by source. I'll use usd.currencyrate.today because it's clearly dated today (29/12/2026), uses the mid-market rate, and gives the most precise figure (93.4807).
+
+[bash, run by you] {'command': 'cd ~ && python3 - <<\'EOF\'\nfrom datetime import datetime, timezone\nrate = 93.4807\n[...]\nopen("fx_report.md","w").write(md)\nEOF\ncat fx_report.md; realpath fx_report.md'}
+   -> 250 USD = 23,370.17 INR
+1000 USD = 93,480.70 INR
+5000 USD = 467,403.50 INR
+[...]
+
+[claude] I created `fx_report.md` using today's mid-market rate of **1 USD = 93.4807 INR**.
+
+**Rate:** As of 03:00 UTC today,
+
+[claude] one US dollar equals ₹93.48
+   cite -> https://usd.currencyrate.today/inr
+
+[claude] , and
+
+[claude] the current exchange rate is 93.4807
+   cite -> https://usd.currencyrate.today/inr
+
+[claude]  (from https://usd.currencyrate.today/inr). I looked it up at 09:27:29 UTC on 29 Dec 2026.
+[... conversion table, other sources (BookMyForex 93.75, XE 93.4214), a rounding note ...]
+
+Usage: Usage(... input_tokens=14759, output_tokens=697, ...)
+
+===== fx_report.md =====
+# USD → INR Exchange Report
+
+- **Rate:** 1 USD = 93.4807 INR (mid-market)
+- **Source:** https://usd.currencyrate.today/inr
+- **Rate timestamp (per source):** 29 Dec 2026, 03:00 UTC
+- **Lookup time:** 2026-12-29 09:27:29 UTC
+
+| USD | INR |
+|---:|---:|
+| 250 | ₹23,370.17 |
+| 1,000 | ₹93,480.70 |
+| 5,000 | ₹467,403.50 |
+
+_Note: Mid-market rate for reference only; bank and transfer rates will differ. Other sources checked today: BookMyForex showed 93.75 (interbank, 29-12-2026 05:05:45), XE showed 93.4214 (28 Dec 2026, 07:24 UTC)._
+```
+
+What this run shows:
+
+- **Server tool vs client tools.** `web_search` ran on Anthropic's side, so the script did nothing for it. `bash` ran on your machine, and the script sent its output back as a `tool_result`.
+- **Citations split Claude's text.** Each `cite ->` line marks a sentence backed by a search result. The API returns a cited sentence as its own text block, which is why Claude's answer is broken into short `[claude]` pieces.
+- **Arithmetic is done in code.** Claude used Python for the conversions rather than working them out itself. It even noticed that the source's own table differs by 5 paise, because the source uses more decimal places than the 93.4807 it shows.
+- **`cd ~` stayed in the workspace.** Claude ran `cd ~` again, but `HOME` now points to `agent_workspace/`, so the report was saved there and printed at the end.
+- **This time Claude used bash to write the file.** The prompt allows either bash or the text editor tool, and Claude chooses. In other runs it may create `fx_report.md` with the text editor instead.
+
 ## Notes
 
 - `iterative_refine.py` uses `gemini-3.5-flash-lite`. Google has retired `gemini-2.5-flash` for new API users, so the old model name returns `404 NOT_FOUND`.

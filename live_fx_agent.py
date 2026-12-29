@@ -145,27 +145,27 @@ def run_editor(inp: dict) -> str:
     if cmd == "view":
         if path.is_dir():
             return "\n".join(sorted(x.name for x in path.iterdir()))
-        lines = path.read_text().splitlines()
+        lines = path.read_text(encoding="utf-8").splitlines()
         start, end = inp.get("view_range", [1, -1])
         end = len(lines) if end == -1 else end
         return "\n".join(f"{i}: {lines[i-1]}" for i in range(start, end + 1))
 
     if cmd == "create":
-        path.write_text(inp["file_text"])
+        path.write_text(inp["file_text"], encoding="utf-8")
         return f"created {path.name}"
 
     if cmd == "str_replace":
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         n = text.count(inp["old_str"])
         if n != 1:   # must match exactly once, or the edit is ambiguous
             return f"Error: old_str found {n} times; need exactly 1"
-        path.write_text(text.replace(inp["old_str"], inp.get("new_str", "")))
+        path.write_text(text.replace(inp["old_str"], inp.get("new_str", "")), encoding="utf-8")
         return "replaced"
 
     if cmd == "insert":
-        lines = path.read_text().splitlines(keepends=True)
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
         lines.insert(inp["insert_line"], inp["insert_text"].rstrip("\n") + "\n")
-        path.write_text("".join(lines))
+        path.write_text("".join(lines), encoding="utf-8")
         return "inserted"
 
     return f"Error: unknown command {cmd}"
@@ -236,7 +236,7 @@ def main():
     print(f"\nUsage: {resp.usage}")
     report = WORKDIR / "fx_report.md"
     if report.exists():
-        print("\n===== fx_report.md =====\n" + report.read_text())
+        print("\n===== fx_report.md =====\n" + report.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
